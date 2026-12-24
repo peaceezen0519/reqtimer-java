@@ -1,13 +1,27 @@
 package io.github.peaceezen0519.reqtimer;
 
+import java.net.IDN;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Objects;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** An http or https address that can be requested. */
-record WebAddress(URI uri) {
+/**
+ * An http or https address that can be requested.
+ *
+ * @param uri the whole address, in ASCII
+ * @param host the name or IP address to connect to
+ */
+record WebAddress(URI uri, String host, int port) {
     /** Only at the start, as there can be another address in the query. */
     private static final Pattern SCHEME = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*://");
+
+    private static final Pattern AUTHORITY =
+            Pattern.compile("(\\[[^\\]]+\\]|[^:]+)(?::(\\d{0,5}))?");
+
+    /** An underscore is not allowed in domain names, but common in names of containers. */
+    private static final Pattern HOST = Pattern.compile("\\[.+\\]|[A-Za-z0-9._-]+");
 
     private static final Pattern UNSAFE = Pattern.compile("[ \"<>^`{|}]");
 
@@ -46,25 +60,51 @@ record WebAddress(URI uri) {
         if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
             throw new URISyntaxException(uri.toString(), "expected http or https");
         }
-        if (uri.getHost() == null || uri.getPort() > 65_535) {
+        // Not getHost() and getPort(), which know only host names by the strict rules
+        String authority = Objects.requireNonNullElse(uri.getRawAuthority(), "");
+        if (authority.contains("@")) {
+            throw new URISyntaxException("", "user names are not supported");
+        }
+        Matcher parts = AUTHORITY.matcher(authority);
+        if (!parts.matches()) {
             throw new URISyntaxException(uri.toString(), "expected a host");
         }
-        if (uri.getRawUserInfo() != null) {
-            throw new URISyntaxException(uri.getHost(), "user names are not supported");
+        String host = asciiHost(parts.group(1));
+        String digits = Objects.requireNonNullElse(parts.group(2), "");
+        int port =
+                digits.isEmpty()
+                        ? scheme.equalsIgnoreCase("https") ? 443 : 80
+                        : Integer.parseInt(digits);
+        if (port > 65_535) {
+            throw new URISyntaxException(uri.toString(), "expected a port up to 65535");
         }
-        return new WebAddress(new URI(uri.toASCIIString()));
+        String address =
+                scheme + "://" + host + (digits.isEmpty() ? "" : ":" + port) + uri.getRawPath();
+        if (uri.getRawQuery() != null) {
+            address += "?" + uri.getRawQuery();
+        }
+        if (uri.getRawFragment() != null) {
+            address += "#" + uri.getRawFragment();
+        }
+        // IPv6 addresses have brackets in a URI
+        return new WebAddress(
+                new URI(new URI(address).toASCIIString()), host.replaceAll("[\\[\\]]", ""), port);
+    }
+
+    /** Turns a host such as bücher.example into the form that name servers know. */
+    private static String asciiHost(String host) throws URISyntaxException {
+        try {
+            String ascii = host.startsWith("[") ? host : IDN.toASCII(host);
+            if (HOST.matcher(ascii).matches()) {
+                return ascii;
+            }
+        } catch (IllegalArgumentException e) {
+            // Reported below
+        }
+        throw new URISyntaxException(host, "expected a host");
     }
 
     boolean secure() {
         return uri.getScheme().equalsIgnoreCase("https");
-    }
-
-    /** The host without the brackets that IPv6 addresses have in a URI. */
-    String host() {
-        return uri.getHost().replaceAll("[\\[\\]]", "");
-    }
-
-    int port() {
-        return uri.getPort() >= 0 ? uri.getPort() : secure() ? 443 : 80;
     }
 }
