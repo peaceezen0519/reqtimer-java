@@ -115,7 +115,7 @@ final class HttpTimer {
                     plain.getInetAddress().getHostAddress(),
                     version,
                     status,
-                    headers.get("location"),
+                    utf8(headers.get("location")),
                     bytes,
                     new Timing(
                             resolved - start,
@@ -124,6 +124,14 @@ final class HttpTimer {
                             answered - secured,
                             finished - answered));
         }
+    }
+
+    /** Headers are read as ISO 8859-1, but browsers expect UTF-8 in this one, so servers send it. */
+    private static String utf8(String header) {
+        return header == null
+                ? null
+                : new String(
+                        header.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
     }
 
     /** Tries one address after the other, as a host can have several that don't all work. */
