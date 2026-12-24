@@ -13,7 +13,9 @@ class WebAddressTest {
         "a.example:81/b, https://a.example:81/b",
         "HTTP://a.example/b?c#d, HTTP://a.example/b?c#d",
         "a.example/?u=http://b.example, https://a.example/?u=http://b.example",
-        "http://a.example/?u=http://b.example, http://a.example/?u=http://b.example"
+        "http://a.example/?u=http://b.example, http://a.example/?u=http://b.example",
+        "http://a.example/b c?d={1|2}, http://a.example/b%20c?d=%7B1%7C2%7D",
+        "http://a.example/b%20c?d=%7B, http://a.example/b%20c?d=%7B"
     })
     void typedAddresses(String text, String address) throws URISyntaxException {
         assertEquals(address, WebAddress.parse(text).uri().toString());
@@ -28,6 +30,8 @@ class WebAddressTest {
         "http://a.example/b/c, ../e?f, http://a.example/e?f",
         "http://a.example:81/b, /e, http://a.example:81/e",
         "http://a.example, e, http://a.example/e",
+        "http://a.example/b, /c d, http://a.example/c%20d",
+        "http://a.example/b, ?c d, http://a.example/b?c%20d",
         "https://a.example/b, //c.example/d, https://c.example/d",
         "https://a.example/b, http://c.example:81, http://c.example:81"
     })

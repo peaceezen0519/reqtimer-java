@@ -191,6 +191,18 @@ class ReqtimerTest {
     }
 
     @Test
+    void followsRedirectsWithCharactersThatShouldBeEncoded() throws Exception {
+        try (Server server =
+                new Server(
+                        "HTTP/1.1 302 Found\nLocation: /my caf\u00e9\nContent-Length: 0\n\n",
+                        "HTTP/1.1 204\n\n")) {
+            assertEquals(0, run("-L", server.url("/")).exitCode());
+            String request = server.lastRequest.get();
+            assertTrue(request.startsWith("GET /my%20caf%C3%A9 HTTP/1.1\r\n"), request);
+        }
+    }
+
+    @Test
     void repeats() throws Exception {
         try (Server server = new Server("HTTP/1.1 204\n\n")) {
             Result result = run("-n", "5", server.url("/"));
