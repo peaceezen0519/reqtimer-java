@@ -9,6 +9,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 class WebAddressTest {
     @ParameterizedTest
     @CsvSource({
+        "a.example, https://a.example",
+        "a.example:81/b, https://a.example:81/b",
+        "HTTP://a.example/b?c#d, HTTP://a.example/b?c#d",
+        "a.example/?u=http://b.example, https://a.example/?u=http://b.example",
+        "http://a.example/?u=http://b.example, http://a.example/?u=http://b.example"
+    })
+    void typedAddresses(String text, String address) throws URISyntaxException {
+        assertEquals(address, WebAddress.parse(text).uri().toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
         "http://a.example/b/c?d, ?page=2, http://a.example/b/c?page=2",
         "http://a.example/b/, ?page=2, http://a.example/b/?page=2",
         "http://a.example, ?page=2, http://a.example?page=2",
