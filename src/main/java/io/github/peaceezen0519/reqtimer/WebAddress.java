@@ -2,9 +2,13 @@ package io.github.peaceezen0519.reqtimer;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.regex.Pattern;
 
 /** An http or https address that can be requested. */
 record WebAddress(URI uri) {
+    /** Only at the start, as there can be another address in the query. */
+    private static final Pattern SCHEME = Pattern.compile("[A-Za-z][A-Za-z0-9+.-]*://");
+
     /**
      * Reads an address as a person would type it, so {@code https://} can be left out.
      *
@@ -12,7 +16,7 @@ record WebAddress(URI uri) {
      *     a password in it
      */
     static WebAddress parse(String text) throws URISyntaxException {
-        return of(new URI(text.contains("://") ? text : "https://" + text));
+        return of(new URI(SCHEME.matcher(text).lookingAt() ? text : "https://" + text));
     }
 
     /** Finds out where a redirect from this address leads. */
