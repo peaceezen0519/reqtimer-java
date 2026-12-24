@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.net.SocketTimeoutException;
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
 import java.security.NoSuchAlgorithmException;
@@ -108,9 +107,9 @@ final class Reqtimer implements Callable<Integer> {
         if (maxTotal != null && maxTotal < 1) {
             throw wrongUsage("--max-total must be at least 1");
         }
-        URI start;
+        WebAddress start;
         try {
-            start = check(new URI(url.contains("://") ? url : "https://" + url));
+            start = WebAddress.parse(url);
         } catch (URISyntaxException e) {
             // Without the address itself, as there could be a password in it
             throw wrongUsage("URL is not a web address: " + e.getReason());
@@ -118,7 +117,7 @@ final class Reqtimer implements Callable<Integer> {
 
         HttpTimer timer = new HttpTimer(tls, Duration.ofSeconds(timeout));
         List<Timing> runs = new ArrayList<>();
-        URI current = start;
+        WebAddress current = start;
         try {
             for (int i = 0; i < repeat; i++) {
                 Timing sum = new Timing(0, 0, 0, 0, 0);
@@ -140,7 +139,8 @@ final class Reqtimer implements Callable<Integer> {
                 runs.add(sum);
             }
         } catch (IOException e) {
-            err.println("reqtimer: " + (current == null ? start : current) + ": " + explain(e));
+            WebAddress failed = current == null ? start : current;
+            err.println("reqtimer: " + failed.uri() + ": " + explain(e));
             return FAILED;
         }
 
@@ -157,27 +157,12 @@ final class Reqtimer implements Callable<Integer> {
         return OK;
     }
 
-    private static URI next(URI from, String location) throws IOException {
+    private static WebAddress next(WebAddress from, String location) throws IOException {
         try {
-            return check(from.resolve(new URI(location)));
+            return from.resolve(location);
         } catch (URISyntaxException e) {
             throw new IOException("redirects to something that is not a web address", e);
         }
-    }
-
-    /** Makes sure that the address can be requested, and encodes characters outside ASCII. */
-    private static URI check(URI uri) throws URISyntaxException {
-        String scheme = uri.getScheme();
-        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-            throw new URISyntaxException(uri.toString(), "expected http or https");
-        }
-        if (uri.getHost() == null || uri.getPort() > 65_535) {
-            throw new URISyntaxException(uri.toString(), "expected a host");
-        }
-        if (uri.getRawUserInfo() != null) {
-            throw new URISyntaxException(uri.getHost(), "user names are not supported");
-        }
-        return new URI(uri.toASCIIString());
     }
 
     private String explain(IOException e) {

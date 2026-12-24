@@ -80,7 +80,8 @@ Java's HTTP clients don't tell when each phase ends, so reqtimer opens a socket 
 HTTP itself.
 
 - `HttpTimer` sends a request and takes the times.
-- `Timing` holds them, and `Report` prints them.
+- `WebAddress` reads addresses, and finds out where redirects lead.
+- `Timing` holds the times, and `Report` prints them.
 - `Reqtimer` handles options, redirects and exit codes.
 
 ## Licence
