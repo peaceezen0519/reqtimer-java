@@ -1,6 +1,7 @@
 # reqtimer
 
 [![Tests](https://github.com/peaceezen0519/reqtimer-java/actions/workflows/ci.yml/badge.svg)](https://github.com/peaceezen0519/reqtimer-java/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/peaceezen0519/reqtimer-java)](https://github.com/peaceezen0519/reqtimer-java/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 Shows where the time goes in a web request: finding the host, connecting, encryption,
@@ -22,7 +23,16 @@ https://github.com
 Inspired by [httptap](https://github.com/ozeranskii/httptap) by ozeranskii, a tool in
 Python with more ways to show the result. reqtimer is written from scratch in Java.
 
-## Build
+## Download
+
+Get [reqtimer.jar](https://github.com/peaceezen0519/reqtimer-java/releases/latest/download/reqtimer.jar)
+from the latest release. It needs Java 21 or later, and nothing else:
+
+```
+java -jar reqtimer.jar https://github.com
+```
+
+## Build it yourself
 
 Needs a JDK, version 21 or later. Maven is downloaded by the wrapper.
 
