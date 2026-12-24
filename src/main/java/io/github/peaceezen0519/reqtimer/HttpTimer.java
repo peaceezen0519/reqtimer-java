@@ -68,12 +68,10 @@ final class HttpTimer {
         }
     }
 
-    /** @param uri an http or https address with a host */
-    Response get(URI uri) throws IOException {
-        boolean secure = uri.getScheme().equalsIgnoreCase("https");
-        int port = uri.getPort() >= 0 ? uri.getPort() : secure ? 443 : 80;
-        // IPv6 addresses have brackets in a URI
-        String host = uri.getHost().replaceAll("[\\[\\]]", "");
+    Response get(WebAddress address) throws IOException {
+        boolean secure = address.secure();
+        int port = address.port();
+        String host = address.host();
 
         forgetSessions();
         long start = System.nanoTime();
@@ -98,7 +96,7 @@ final class HttpTimer {
             }
             long secured = secure ? System.nanoTime() : connected;
 
-            socket.getOutputStream().write(request(uri));
+            socket.getOutputStream().write(request(address.uri()));
             Reader in = new Reader(socket, deadline);
             in.awaitFirstByte();
             long answered = System.nanoTime();
@@ -113,7 +111,7 @@ final class HttpTimer {
             long finished = System.nanoTime();
 
             return new Response(
-                    uri,
+                    address.uri(),
                     plain.getInetAddress().getHostAddress(),
                     version,
                     status,
@@ -150,9 +148,8 @@ final class HttpTimer {
     private static byte[] request(URI uri) {
         String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
         String query = uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery();
-        String port = uri.getPort() >= 0 ? ":" + uri.getPort() : "";
         return ("GET " + path + query + " HTTP/1.1\r\n"
-                        + "Host: " + uri.getHost() + port + "\r\n"
+                        + "Host: " + uri.getRawAuthority() + "\r\n"
                         + "User-Agent: reqtimer/0.1.0\r\n"
                         + "Accept: */*\r\n"
                         + "Connection: close\r\n\r\n")

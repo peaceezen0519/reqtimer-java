@@ -12,7 +12,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -156,7 +155,7 @@ class ReqtimerTest {
         try (Server server = new Server(new ServerSocket(), 300, "HTTP/1.1 204\n\n")) {
             Timing timing =
                     new HttpTimer(SSLContext.getDefault(), Duration.ofSeconds(10))
-                            .get(URI.create(server.url("/")))
+                            .get(WebAddress.parse(server.url("/")))
                             .timing();
             assertTrue(timing.waiting() >= 299_000_000, timing::toString);
             assertTrue(timing.transfer() < 299_000_000, timing::toString);
