@@ -31,7 +31,7 @@ import picocli.CommandLine.Spec;
         exitCodeListHeading = "%nExit codes:%n",
         exitCodeList = {
             "0:there was a complete answer, whatever its status",
-            "1:there was no complete answer",
+            "1:there was no complete answer, or the result could not be printed",
             "2:wrong usage",
             "3:it took longer than --max-total"
         })
@@ -90,6 +90,17 @@ final class Reqtimer implements Callable<Integer> {
     }
 
     static int run(String[] args, SSLContext tls, PrintStream out, PrintStream err) {
+        int exitCode = execute(args, tls, out, err);
+        // PrintStream does not throw exceptions, it only remembers that there was an error
+        if (out.checkError()) {
+            err.println("reqtimer: cannot write to standard output");
+            return FAILED;
+        }
+        return exitCode;
+    }
+
+    private static int execute(
+            String[] args, SSLContext tls, PrintStream out, PrintStream err) {
         return new CommandLine(new Reqtimer(tls, out, err))
                 .setOut(new PrintWriter(out, true))
                 .setErr(new PrintWriter(err, true))

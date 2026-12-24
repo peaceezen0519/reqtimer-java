@@ -50,7 +50,7 @@ java -jar target/reqtimer.jar --follow --max-total 500 http://example.com
 | Exit code | Meaning |
 |---|---|
 | 0 | There was a complete answer, whatever its status |
-| 1 | There was no complete answer |
+| 1 | There was no complete answer, or the result could not be printed |
 | 2 | Wrong usage |
 | 3 | It took longer than `--max-total` |
 
