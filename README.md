@@ -1,5 +1,8 @@
 # reqtimer
 
+[![Tests](https://github.com/peaceezen0519/reqtimer-java/actions/workflows/ci.yml/badge.svg)](https://github.com/peaceezen0519/reqtimer-java/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 Shows where the time goes in a web request: finding the host, connecting, encryption,
 waiting for the server, or downloading.
 
