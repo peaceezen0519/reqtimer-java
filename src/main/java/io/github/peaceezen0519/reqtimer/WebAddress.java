@@ -17,7 +17,15 @@ record WebAddress(URI uri) {
 
     /** Finds out where a redirect from this address leads. */
     WebAddress resolve(String location) throws URISyntaxException {
+        if (location.startsWith("?")) {
+            // Java would drop the last part of the path, by an older version of the standard
+            return of(new URI(withoutQuery() + location));
+        }
         return of(uri.resolve(new URI(location)));
+    }
+
+    private String withoutQuery() {
+        return uri.getScheme() + "://" + uri.getRawAuthority() + uri.getRawPath();
     }
 
     /** Makes sure that the address can be requested, and encodes characters outside ASCII. */
