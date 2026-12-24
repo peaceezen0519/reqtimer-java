@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -218,6 +219,30 @@ class ReqtimerTest {
             Result result = run("--max-total", "50", server.url("/"));
             assertEquals(new Result(3, result.out(), "reqtimer: took longer than 50 ms\n"), result);
             assertEquals(0, run("--max-total", "20000", server.url("/")).exitCode());
+        }
+    }
+
+    @Test
+    void reportsAFailureToWriteTheResult() throws Exception {
+        var full =
+                new OutputStream() {
+                    @Override
+                    public void write(int b) throws IOException {
+                        throw new IOException("No space left on device");
+                    }
+                };
+        var err = new ByteArrayOutputStream();
+        try (Server server = new Server("HTTP/1.1 204\n\n")) {
+            int exitCode =
+                    Reqtimer.run(
+                            new String[] {server.url("/")},
+                            SSLContext.getDefault(),
+                            new PrintStream(full, false, StandardCharsets.UTF_8),
+                            new PrintStream(err, true, StandardCharsets.UTF_8));
+            assertEquals(1, exitCode);
+            assertEquals(
+                    "reqtimer: cannot write to standard output",
+                    err.toString(StandardCharsets.UTF_8).strip());
         }
     }
 
